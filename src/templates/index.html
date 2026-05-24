@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔍 AI Market Researcher</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px}
+.container{max-width:900px;margin:0 auto}
+h1{color:#fff;text-align:center;font-size:2.2em;margin-bottom:10px}
+.subtitle{color:rgba(255,255,255,.85);text-align:center;margin-bottom:30px}
+.card{background:#fff;border-radius:16px;padding:30px;margin-bottom:20px;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+label{display:block;font-weight:600;margin-bottom:6px;color:#333}
+input,select{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:10px;font-size:15px}
+input:focus,select:focus{outline:none;border-color:#667eea}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.btn{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;width:100%;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.result{background:#f0f0ff;border-radius:12px;padding:20px;margin-top:20px;border-left:4px solid #667eea}
+.result h3{color:#667eea;margin-bottom:10px}
+.result pre{white-space:pre-wrap;font-family:inherit;line-height:1.6}
+.market-size{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0}
+.size-card{background:#fff;border-radius:10px;padding:15px;text-align:center;border:1px solid #e0e0ff}
+.size-card .label{font-size:12px;color:#666;text-transform:uppercase;font-weight:600}
+.size-card .value{font-size:1.5em;font-weight:700;color:#667eea;margin-top:5px}
+.competitor-card{background:#fff;border-radius:10px;padding:15px;margin:8px 0;border:1px solid #e0e0ff}
+.competitor-card h4{color:#667eea}
+.loading{text-align:center;padding:30px;color:#667eea;font-size:1.1em}
+.hidden{display:none}
+.tabs{display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap}
+.tab{padding:8px 16px;border-radius:8px;background:#f1f5f9;border:none;cursor:pointer;font-weight:500}
+.tab.active{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🔍 AI Market Researcher</h1>
+<p class="subtitle">Powered by MiMo V2.5 — Data-driven market intelligence</p>
+<div class="card">
+<label>Product / Idea</label>
+<input id="product" placeholder="e.g., AI-powered fitness tracker">
+<div class="row" style="margin-top:15px">
+<div><label>Industry</label><input id="industry" placeholder="e.g., HealthTech, FinTech"></div>
+<div><label>Research Type</label><select id="mode">
+<option value="market">📊 Market Sizing</option>
+<option value="competitors">🏢 Competitor Analysis</option>
+<option value="audience">👥 Audience Profiling</option>
+<option value="swot">📋 SWOT Analysis</option>
+<option value="trends">📈 Trend Reports</option>
+</select></div>
+</div>
+<button class="btn" onclick="research()" style="margin-top:20px">🔍 Start Research</button>
+<div id="result" class="result hidden"></div>
+<div id="loading" class="loading hidden">⏳ Researching market data...</div>
+</div>
+</div>
+<script>
+async function research(){
+const p=document.getElementById('product').value,i=document.getElementById('industry').value;
+if(!p||!i){alert('Product and industry are required');return;}
+document.getElementById('loading').classList.remove('hidden');document.getElementById('result').classList.add('hidden');
+try{
+const res=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({product:p,industry:i,mode:document.getElementById('mode').value})});
+const data=await res.json();
+const el=document.getElementById('result');
+const mode=document.getElementById('mode').value;
+if(mode==='market'&&data.market_size){
+const ms=data.market_size;
+el.innerHTML=`<h3>📊 Market Sizing</h3><div class="market-size">
+<div class="size-card"><div class="label">TAM</div><div class="value">${ms.tam?'$'+ms.tam:'N/A'}</div></div>
+<div class="size-card"><div class="label">SAM</div><div class="value">${ms.sam?'$'+ms.sam:'N/A'}</div></div>
+<div class="size-card"><div class="label">SOM</div><div class="value">${ms.som?'$'+ms.som:'N/A'}</div></div></div>
+<h4>Growth Rate: ${data.growth_rate||'N/A'}</h4>
+<h4 style="margin-top:10px">Key Drivers</h4><ul>${(data.drivers||[]).map(d=>`<li>${d}</li>`).join('')}</ul>
+<h4 style="margin-top:10px">Trends</h4><ul>${(data.trends||[]).map(t=>`<li>${t}</li>`).join('')}</ul>`;
+}else if(mode==='competitors'){
+el.innerHTML=`<h3>🏢 Competitor Analysis</h3>${(data.competitors||[]).map(c=>`<div class="competitor-card"><h4>${c.name||'Competitor'}</h4><p>${c.description||''}</p><p><strong>Strengths:</strong> ${(c.strengths||[]).join(', ')}</p><p><strong>Weaknesses:</strong> ${(c.weaknesses||[]).join(', ')}</p></div>`).join('')}
+<h4 style="margin-top:15px">Positioning Strategy</h4><pre>${data.positioning_strategy||''}</pre>`;
+}else{el.innerHTML='<h3>Research Results</h3><pre>'+JSON.stringify(data,null,2)+'</pre>';}
+el.classList.remove('hidden');
+}catch(e){alert('Error: '+e.message);}
+finally{document.getElementById('loading').classList.add('hidden');}
+}
+</script>
+</body>
+</html>
